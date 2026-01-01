@@ -1,59 +1,114 @@
 import { useState } from "react";
 import api from "../api/api";
-import { useNavigate, Link } from "react-router-dom";
+import {
+  useNavigate,
+  Link,
+  useSearchParams,
+  useLocation,
+} from "react-router-dom";
 
 const Login = () => {
-  const [form, setForm] = useState({ email: "", password: "" });
-  const nav = useNavigate();
+  const [form, setForm] = useState({
+    email: "",
+    password: "",
+    role: "user",
+  });
+
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  // SUPPORT BOTH redirect METHODS
+  const redirectFromState = location.state?.from;
+  const redirectFromQuery = searchParams.get("redirect");
+
+  const redirectPath =
+    redirectFromState ||
+    (redirectFromQuery === "checkout" ? "/checkout" : "/");
 
   const submit = async (e) => {
     e.preventDefault();
+
     try {
-      const res = await api.post("/user/login", form);
-      const token = res.data?.token || null;
+      const endpoint =
+        form.role === "admin" ? "/admin/login" : "/user/login";
 
-      if (token) localStorage.setItem("token", token);
+      const res = await api.post(
+        endpoint,
+        {
+          email: form.email,
+          password: form.password,
+        },
+        {
+          withCredentials: form.role === "admin",
+        }
+      );
 
-      alert("Login successful");
-      nav("/");
+      //  USER LOGIN
+      if (form.role === "user") {
+        localStorage.setItem("token", res.data.token);
+        alert("User login successful");
+
+        navigate(redirectPath, { replace: true });
+      }
+
+      // ADMIN LOGIN
+      if (form.role === "admin") {
+        alert("Admin login successful");
+        navigate("/admin/dashboard", { replace: true });
+      }
     } catch (err) {
       alert(err.response?.data?.message || "Login failed");
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white dark:bg-black">
-      <form
-        onSubmit={submit}
-        className="bg-white dark:bg-gray-900 p-8 rounded shadow w-96"
-      >
-        <h2 className="text-2xl font-bold text-yellow-400 mb-4">User Login</h2>
+    <div className="min-h-screen flex items-center justify-center">
+      <form onSubmit={submit} className="p-8 w-96 shadow rounded">
+        <h2 className="text-xl font-bold mb-4">Login</h2>
+
+        <select
+          className="w-full mb-3 p-2 border"
+          value={form.role}
+          onChange={(e) =>
+            setForm({ ...form, role: e.target.value })
+          }
+        >
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+        </select>
 
         <input
-          className="w-full p-2 mb-3 border rounded"
           type="email"
           placeholder="Email"
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
+          className="w-full mb-3 p-2 border"
+          value={form.email}
+          onChange={(e) =>
+            setForm({ ...form, email: e.target.value })
+          }
+          required
         />
 
         <input
-          className="w-full p-2 mb-3 border rounded"
           type="password"
           placeholder="Password"
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
+          className="w-full mb-3 p-2 border"
+          value={form.password}
+          onChange={(e) =>
+            setForm({ ...form, password: e.target.value })
+          }
+          required
         />
 
-        <button className="w-full py-2 bg-yellow-400 rounded text-black font-semibold">
+        <button className="w-full bg-yellow-400 py-2 rounded">
           Login
         </button>
 
-        {/* Registration Link */}
-        <p className="text-center text-sm text-gray-500 mt-4">
-          Don’t have an account?{" "}
-          <Link to="/register" className="text-yellow-400 font-semibold">
-            Register
-          </Link>
-        </p>
+        {form.role === "user" && (
+          <p className="text-center mt-3">
+            No account? <Link to="/register">Register</Link>
+          </p>
+        )}
       </form>
     </div>
   );

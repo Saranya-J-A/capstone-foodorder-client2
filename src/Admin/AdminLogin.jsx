@@ -2,35 +2,71 @@ import { useState } from "react";
 import api from "../api/api";
 import { useNavigate } from "react-router-dom";
 
+export default function AdminLogin() {
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
 
-const AdminLogin = () => {
-const [form, setForm] = useState({ email: "", password: "" });
-const nav = useNavigate();
+  const submit = async (e) => {
+    e.preventDefault();
+    setError("");
 
+    try {
+      const res = await api.post(
+        "/admin/login",
+        form,
+        {
+          withCredentials: true, 
+        }
+      );
 
-const submit = async (e) => {
-e.preventDefault();
-try {
-const res = await api.post("/admin/login", form);
-const token = res.data?.token;
-if (token) localStorage.setItem("adminToken", token);
-alert("Admin login success");
-nav("/admin/dashboard");
-} catch (err) {
-alert(err.response?.data?.message || "Login failed");
+      console.log("ADMIN LOGIN SUCCESS:", res.data);
+
+      
+      navigate("/admin/dashboard");
+
+    } catch (err) {
+      console.error("LOGIN FAILED:", err.response?.data);
+      setError(err.response?.data?.message || "Login failed");
+    }
+  };
+
+  return (
+    <div className="h-screen flex items-center justify-center bg-gray-900">
+      <div className="bg-gray-800 p-6 rounded-lg shadow-md w-full max-w-sm text-white">
+        <h2 className="text-2xl font-bold text-center mb-4">Admin Login</h2>
+
+        {error && <p className="text-red-400 mb-3">{error}</p>}
+
+        <form onSubmit={submit}>
+          <input
+            type="email"
+            placeholder="Email"
+            className="w-full p-2 mb-3 bg-gray-700 rounded"
+            value={form.email}
+            onChange={(e) =>
+              setForm({ ...form, email: e.target.value })
+            }
+          />
+
+          <input
+            type="password"
+            placeholder="Password"
+            className="w-full p-2 mb-3 bg-gray-700 rounded"
+            value={form.password}
+            onChange={(e) =>
+              setForm({ ...form, password: e.target.value })
+            }
+          />
+
+          <button
+            className="w-full bg-yellow-500 py-2 rounded font-bold"
+            type="submit"
+          >
+            Login
+          </button>
+        </form>
+      </div>
+    </div>
+  );
 }
-};
-
-
-return (
-<div className="min-h-screen flex items-center justify-center bg-white dark:bg-black">
-<form onSubmit={submit} className="bg-white dark:bg-gray-900 p-8 rounded shadow w-96">
-<h2 className="text-2xl font-bold text-yellow-400 mb-4">Admin Login</h2>
-<input type="email" placeholder="Email" className="w-full p-2 mb-3 border rounded" onChange={e=>setForm({...form,email:e.target.value})}/>
-<input type="password" placeholder="Password" className="w-full p-2 mb-3 border rounded" onChange={e=>setForm({...form,password:e.target.value})}/>
-<button className="w-full py-2 bg-yellow-400 rounded text-black font-semibold">Login</button>
-</form>
-</div>
-);
-};
-export default AdminLogin;

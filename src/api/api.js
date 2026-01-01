@@ -1,43 +1,19 @@
-import restaurants from "../mock/restaurants";
-import items from "../mock/items";
+import axios from "axios";
 
-const api = {
-  get: (url) => {
-    // Admin restaurants
-    if (url === "/admin/restaurants") {
-      return Promise.resolve({ data: { restaurants } });
-    }
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:3001/api",
+  withCredentials: true, //  needed for admin cookies
+});
 
-    // Admin items
-    if (url === "/admin/items") {
-      return Promise.resolve({ data: items });
-    }
+api.interceptors.request.use((config) => {
+  //  USER JWT
+  const userToken = localStorage.getItem("token");
 
-    // Menu page for user
-    if (url.startsWith("/items")) {
-      const params = new URLSearchParams(url.split("?")[1]);
-      const restaurantId = params.get("restaurant");
-      const menuItems = items.filter((i) => i.restaurant === restaurantId);
-      return Promise.resolve({ data: menuItems });
-    }
+  if (userToken) {
+    config.headers.Authorization = `Bearer ${userToken}`;
+  }
 
-    // User restaurants page
-    if (url === "/user/restaurants") {
-      return Promise.resolve({ data: { restaurants } });
-    }
-
-    return Promise.resolve({ data: [] });
-  },
-
-  post: (url, data) => {
-    console.log("Mock POST:", url, data);
-    return Promise.resolve({ data: { success: true, token: "mock-token" } });
-  },
-
-  delete: (url) => {
-    console.log("Mock DELETE:", url);
-    return Promise.resolve({ data: { success: true } });
-  },
-};
+  return config;
+});
 
 export default api;
